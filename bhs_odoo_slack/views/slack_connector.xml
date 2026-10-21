@@ -5,14 +5,35 @@
         <field name="name">slack.connector.tree.view</field>
         <field name="model">slack.connector</field>
         <field name="arch" type="xml">
-                <tree string="Slack connector record" editable="bottom">
+                <list string="Slack connector record" editable="bottom">
                     <field name="name" required="1"/>
-<!--                    <field name="namespace"/>-->
                     <field name="workspace_id" required="1"/>
                     <field name="workspace_name" required="1"/>
-                    <field name="access_token" required="1"/>
+                    <field name="access_token" required="1" password="True"/>
                     <field name="active" widget="boolean_toggle"/>
-                </tree>
+                </list>
+        </field>
+    </record>
+
+    <record id="slack_connector_form_view" model="ir.ui.view">
+        <field name="name">slack.connector.form.view</field>
+        <field name="model">slack.connector</field>
+        <field name="arch" type="xml">
+            <form string="Slack connector record">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" required="1"/>
+                            <field name="workspace_id" required="1"/>
+                            <field name="workspace_name" required="1"/>
+                        </group>
+                        <group>
+                            <field name="access_token" required="1" password="True"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
         </field>
     </record>
 
@@ -20,7 +41,7 @@
         <field name="name">Slack connector</field>
         <field name="type">ir.actions.act_window</field>
         <field name="res_model">slack.connector</field>
-        <field name="view_mode">tree</field>
+        <field name="view_mode">list</field>
     </record>
 
     <menuitem id="slack_connector_menu"

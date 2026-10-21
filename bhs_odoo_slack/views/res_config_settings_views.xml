@@ -6,26 +6,22 @@
         <field name="arch" type="xml">
             <!-- add after the Invite Users section -->
             <xpath expr="//div[@id='invite_users']" position="after">
-                <h2>Slack integration config</h2>
-                <div class="row mt16 o_settings_container" id="Slack_configs">
-                    <div class="col-12 col-lg-6 o_setting_box"
-                        id="aws_cognito_setting"
-                        title="Using Odoo send messages notification to slack.">
-                        <div class="o_setting_right_pane">
-                            <div class="content-group">
-                                <div class="row mt16">
-                                    <label for="slack_client_id" class="o_form_label pb-2"/>
-                                    <field name="slack_client_id" placeholder="Input Client ID"/>
-                                </div>
-                                <div class="row mt16">
-                                    <label for="slack_client_secret" class="o_form_label pb-2"/>
-                                    <field name="slack_client_secret" placeholder="Input Client Secret" password="True"/>
-                                </div>
-
+                <block title="Slack integration config" name="slack_configs" id="Slack_configs">
+                    <setting id="slack_integration_config_setting"
+                             string="Slack app"
+                             help="Using Odoo send messages notification to slack.">
+                        <div class="content-group">
+                            <div class="row mt16">
+                                <label for="slack_client_id" class="col-lg-4 o_light_label"/>
+                                <field name="slack_client_id" placeholder="Input Client ID"/>
+                            </div>
+                            <div class="row mt16">
+                                <label for="slack_client_secret" class="col-lg-4 o_light_label"/>
+                                <field name="slack_client_secret" placeholder="Input Client Secret" password="True"/>
                             </div>
                         </div>
-                    </div>
-                </div>
+                    </setting>
+                </block>
             </xpath>
         </field>
     </record>

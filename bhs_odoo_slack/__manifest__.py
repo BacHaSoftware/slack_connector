@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Slack Connector',
-    'version': '1.0',
+    'version': '20.0.1.0.4',
     'author': 'Bac Ha Software',
     'website': 'https://bachasoftware.com',
     'maintainer': 'Bac Ha Software',
@@ -9,16 +9,23 @@
     'summary': "You can send to Slack email messages generated in odoo.",
     'description': "You can send to Slack email messages generated in odoo.",
     'depends': ['base_setup','mail'],
+    # same models, res.users field and /slack route: cannot be installed together
+    'excludes': ['bhs_odoo_x_slack_connector'],
     'data': [
-        'security/ir.model.access.csv',
         'views/slack_connector.xml',
         'views/slack_user_config.xml',
         'views/res_config_settings_views.xml',
+        'security/ir.access.csv',
     ],
-    'external_dependencies': {
-        'python': ['slackclient','html-slacker'],
+    'assets': {
+        'web.assets_tests': [
+            'bhs_odoo_slack/static/tests/tours/**/*',
+        ],
     },
-    'images': ['static/description/banner.png'],
+    'external_dependencies': {
+        'python': ['slack-sdk', 'html-slacker'],
+    },
+    'images': ['static/description/banner.gif'],
     'installable': True,
     'application': True,
     'license': 'LGPL-3'

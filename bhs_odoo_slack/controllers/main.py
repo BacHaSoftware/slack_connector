@@ -3,54 +3,85 @@
 
 import requests
 import logging
+from markupsafe import escape
 from odoo import http, _
 from odoo.http import request
-from odoo.exceptions import UserError
+
+from ..models import slack_connector
 
 _logger = logging.getLogger(__name__)
 
-#----------------------------------------------------------
-# Controller
-#----------------------------------------------------------
-
 class SlackAuthentication(http.Controller):
-    @http.route('/slack', type='http', auth='public', website=True, sitemap=False)
+
+    def _error_response(self, message):
+        return request.make_response(
+            '<p>%s</p><p><a href="/odoo">%s</a></p>' % (escape(message), escape(_('Back to Odoo'))),
+            headers=[('Content-Type', 'text/html; charset=utf-8')],
+            status=400,
+        )
+
+    @http.route('/slack', type='http', auth='user', sitemap=False)
     def get_authentication(self, **kw):
-        """Get token for workspace when click install app in slack"""
+        """OAuth callback of the Slack app installation: store the workspace bot token."""
+        # otherwise anyone could register their own Slack workspace (and bot token) here
+        if not request.env.user.has_group('base.group_system'):
+            return self._error_response(_('Only administrators can connect a Slack workspace.'))
+
+        if kw.get('error'):
+            return self._error_response(_('Slack installation was cancelled: %s', kw['error']))
         code = kw.get('code')
-        client_id = request.env['ir.config_parameter'].sudo().get_param('slack_client_id')
-        client_secret = request.env['ir.config_parameter'].sudo().get_param('slack_client_secret')
+        if not code:
+            return self._error_response(_('Missing authorization code from Slack.'))
+
+        ICP = request.env['ir.config_parameter'].sudo()
+        client_id = ICP.get_str('slack_client_id')
+        client_secret = ICP.get_str('slack_client_secret')
+        if not client_id or not client_secret:
+            return self._error_response(_('Slack Client ID / Client Secret are not configured in Settings.'))
+
         headers = {'content-type': "application/x-www-form-urlencoded"}
         body = {'code': code,
                 'client_id': client_id,
                 'client_secret': client_secret}
+        try:
+            r = requests.post(slack_connector.SLACK_API_URL + 'oauth.v2.access', headers=headers, data=body,
+                              timeout=slack_connector.SLACK_TIMEOUT)
+            result_data = r.json()
+        except (requests.RequestException, ValueError) as e:
+            _logger.warning("Slack OAuth request failed: %s", e)
+            return self._error_response(_('Could not reach Slack, please try again.'))
 
-        r = requests.post("https://slack.com/api/oauth.v2.access", headers=headers, data=body)
-        result_data = r.json()
+        if not result_data.get('ok'):
+            _logger.warning("Slack OAuth error: %s", result_data.get('error'))
+            return self._error_response(_('Slack returned an error: %s', result_data.get('error') or _('unknown')))
 
-        if result_data.get('ok'):
-            access_token = result_data.get('access_token')
-            workspace_id = result_data.get('team').get('id')
-            workspace_name = result_data.get('team').get('name')
-            check_connection = request.env['slack.connector'].sudo().search(
-                               [('namespace', '=', 'slack'), ('workspace_id', '=', workspace_id)])
+        access_token = result_data.get('access_token')
+        team = result_data.get('team') or {}
+        workspace_id = team.get('id')
+        workspace_name = team.get('name')
+        if not access_token or not workspace_id:
+            return self._error_response(_('Slack response is missing the access token or workspace.'))
 
-            if len(check_connection) == 0:
-                request.env['slack.connector'].sudo().create({
-                    'name': 'Slack: %s' % workspace_name,
-                    'namespace':'slack',
-                    'workspace_id': workspace_id,
-                    'workspace_name': workspace_name,
-                    'access_token': access_token,
-                    'active': True
-                })
-            else:
-                check_connection.write({'name': 'Slack: %s' % workspace_name,
-                                        'access_token': access_token,
-                                        'active': True})
+        Connector = request.env['slack.connector'].sudo().with_context(active_test=False)
+        # any namespace: legacy rows entered by hand have none; the 'slack' row first (NULLs last)
+        check_connection = Connector.search(
+            [('workspace_id', '=', workspace_id)], order='namespace, id', limit=1)
+        if not check_connection:
+            Connector.create({
+                'name': 'Slack: %s' % workspace_name,
+                'namespace': 'slack',
+                'workspace_id': workspace_id,
+                'workspace_name': workspace_name,
+                'access_token': access_token,
+                'active': True
+            })
+        else:
+            check_connection.write({'name': 'Slack: %s' % workspace_name,
+                                    'namespace': 'slack',
+                                    'workspace_name': workspace_name,
+                                    'access_token': access_token,
+                                    'active': True})
 
-        _logger.info("Access_token: %s" % access_token)
-        _logger.info("Workspace_id: %s" % workspace_id)
-        _logger.info("Workspace_name: %s" % workspace_name)
-
-
+        # never log the access token
+        _logger.info("Slack workspace connected: %s (%s)", workspace_name, workspace_id)
+        return request.redirect('/odoo/action-bhs_odoo_slack.slack_connector_act')

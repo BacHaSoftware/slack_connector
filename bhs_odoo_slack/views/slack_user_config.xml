@@ -5,12 +5,12 @@
         <field name="name">slack.user.config.tree.view</field>
         <field name="model">slack.user.config</field>
         <field name="arch" type="xml">
-                <tree string="Slack User Config" editable="bottom">
+                <list string="Slack User Config" editable="bottom">
                     <field name="slack_connector" required="1" options='{"no_create": True}'/>
                     <field name="user_id" required="1" options='{"no_create": True}'/>
                     <field name="member_id" required="1"/>
                     <field name="active" widget="boolean_toggle"/>
-                </tree>
+                </list>
         </field>
     </record>
 
@@ -27,7 +27,7 @@
                            string="Slack Connector"/>
                     <separator/>
                     <separator/>
-                    <group expand="0" string="Group By">
+                    <group>
                         <filter string="User" name="group_by_user_id" context="{'group_by': 'user_id'}"/>
                         <filter string="Slack Connector" name="group_by_slack_connector" context="{'group_by': 'slack_connector'}"/>
 
@@ -40,7 +40,7 @@
         <field name="name">Slack User Config</field>
         <field name="type">ir.actions.act_window</field>
         <field name="res_model">slack.user.config</field>
-        <field name="view_mode">tree</field>
+        <field name="view_mode">list</field>
         <field name="context">{'search_default_group_by_user_id': True}</field>
     </record>
 
@@ -60,11 +60,11 @@
                     <h5>Slack User Config</h5>
                     <hr/>
                     <field name="slack_user_config" nolabel="1">
-                        <tree string="Slack User Config" editable="bottom">
+                        <list string="Slack User Config" editable="bottom">
                             <field name="slack_connector" required="1" options='{"no_open": True, "no_create": True}'/>
                             <field name="member_id" required="1"/>
                             <field name="active" widget="boolean_toggle" groups="base.group_system" optional="hide"/>
-                        </tree>
+                        </list>
                     </field>
                 </xpath>
         </field>
@@ -79,14 +79,13 @@
                     <h5>Slack User Config</h5>
                     <hr/>
                     <field name="slack_user_config" nolabel="1">
-                        <tree string="Slack User Config" editable="bottom">
+                        <list string="Slack User Config" editable="bottom">
                             <field name="slack_connector" required="1" options='{"no_open": True, "no_create": True}'/>
                             <field name="member_id" required="1"/>
                             <field name="active" widget="boolean_toggle" groups="base.group_system" optional="hide"/>
-                        </tree>
+                        </list>
                     </field>
                 </xpath>
         </field>
     </record>
-
 </odoo>

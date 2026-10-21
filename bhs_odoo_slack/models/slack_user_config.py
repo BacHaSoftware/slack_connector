@@ -1,12 +1,4 @@
-from odoo import models, fields, api
-from datetime import date
-
-
-# -*- coding: utf-8 -*-
-# Part of Odoo. See LICENSE file for full copyright and licensing details.
-
 from odoo import _, api, exceptions, fields, models, modules
-from odoo.addons.base.models.res_users import is_selection_groups
 
 class SlackUserConfig(models.Model):
     _name = 'slack.user.config'
@@ -18,32 +10,32 @@ class SlackUserConfig(models.Model):
     member_id = fields.Char(string='Member ID')
     active = fields.Boolean(string='Active', default=True)
 
-    _sql_constraints = [
-        ('slack_connector_user_uniq', 'unique (slack_connector, user_id)', "User đã tồn tại trong Slack connector này!"),
-    ]
+    _slack_connector_user_uniq = models.Constraint("unique(slack_connector, user_id)",
+                                                   "User already exists in this Slack connector!")
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'user_id' in vals:
+            # ir.access domains are checked on the records before the write only:
+            # a user must not hand his config (and Slack member ID) over to another user
+            self.check_access('write')
+        return res
+
 
 class Users(models.Model):
-    """ Update of res.users class
-        - add option Handle by Slack for notification type.
-    """
+    """ Adds the "Handle by Slack" notification type. """
     _inherit = 'res.users'
 
-    notification_type = fields.Selection(
-        [('email', 'Handle by Emails'), ('inbox', 'Handle in Odoo'), ('slack', 'Handle by Slack')],
+    notification_type = fields.Selection(selection_add=[('slack', 'Handle by Slack')], ondelete={'slack': 'set email'},
         help="Policy on how to handle Chatter notifications:\n"
              "- Handle by Emails: notifications are sent to your email address\n"
              "- Handle in Odoo: notifications appear in your Odoo Inbox\n"
              "- Handle by Slack: notifications are sent to Workspace on Slack"
     )
-    slack_user_config = fields.One2many('slack.user.config', 'user_id', string='Slack User Config')
-
-    @property
-    def SELF_READABLE_FIELDS(self):
-        return super().SELF_READABLE_FIELDS + ['slack_user_config']
-
-    @property
-    def SELF_WRITEABLE_FIELDS(self):
-        return super().SELF_WRITEABLE_FIELDS + ['slack_user_config']
+    # user_writeable: users manage their own Slack configs from the preferences;
+    # the records themselves are protected by the ir.access domain of slack.user.config
+    slack_user_config = fields.One2many('slack.user.config', 'user_id', string='Slack User Config',
+                                        user_writeable=True)
 
     def write(self, vals):
         res = super(Users, self).write(vals)

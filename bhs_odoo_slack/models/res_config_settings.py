@@ -13,15 +13,16 @@ class ResConfigSettings(models.TransientModel):
     @api.model
     def get_values(self):
         res = super(ResConfigSettings, self).get_values()
-        slack_client_id = self.env['ir.config_parameter'].sudo().get_param('slack_client_id') or False
-        slack_client_secret = self.env['ir.config_parameter'].sudo().get_param('slack_client_secret') or False
+        ICP = self.env['ir.config_parameter'].sudo()
         res.update({
-            'slack_client_id': slack_client_id,
-            'slack_client_secret': slack_client_secret,
+            'slack_client_id': ICP.get_str('slack_client_id') or False,
+            'slack_client_secret': ICP.get_str('slack_client_secret') or False,
         })
         return res
 
     def set_values(self):
         super(ResConfigSettings, self).set_values()
-        self.env['ir.config_parameter'].sudo().set_param("slack_client_id", self.slack_client_id)
-        self.env['ir.config_parameter'].sudo().set_param("slack_client_secret", self.slack_client_secret)
+        ICP = self.env['ir.config_parameter'].sudo()
+        # empty value -> None: the parameter is removed instead of storing the string "False"
+        ICP.set_str("slack_client_id", self.slack_client_id or None)
+        ICP.set_str("slack_client_secret", self.slack_client_secret or None)

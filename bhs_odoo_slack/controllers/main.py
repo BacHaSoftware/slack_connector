@@ -63,7 +63,7 @@ class SlackAuthentication(http.Controller):
             return self._error_response(_('Slack response is missing the access token or workspace.'))
 
         Connector = request.env['slack.connector'].sudo().with_context(active_test=False)
-        # any namespace: legacy rows entered by hand have none; the 'slack' row first (NULLs last)
+        # Include rows entered by hand without a namespace; prefer the 'slack' row (NULLs last).
         check_connection = Connector.search(
             [('workspace_id', '=', workspace_id)], order='namespace, id', limit=1)
         if not check_connection:

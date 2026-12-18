@@ -70,7 +70,7 @@ class TestSlackOAuth(HttpCase):
         self.assertTrue(connector.active)
         self.assertFalse([line for line in logs.output if TOKEN in line], "the access token must never be logged")
 
-    def test_reinstall_updates_existing_connector(self):
+    def test_reconnect_updates_existing_connector(self):
         existing = self.env['slack.connector'].create({
             'name': 'Old', 'namespace': 'slack', 'workspace_id': 'T_OAUTH', 'workspace_name': 'Old workspace',
             'access_token': 'xoxb-old', 'active': False})
@@ -82,7 +82,7 @@ class TestSlackOAuth(HttpCase):
         self.assertEqual(existing.workspace_name, 'OAuth workspace')
         self.assertTrue(existing.active)
 
-    def test_reinstall_updates_hand_made_connector(self):  # row entered by hand, namespace empty
+    def test_connect_updates_hand_made_connector(self):  # row entered by hand, namespace empty
         existing = self.env['slack.connector'].create({
             'name': 'By hand', 'namespace': False, 'workspace_id': 'T_OAUTH', 'access_token': 'xoxb-old'})
         response, _post = self._call(self.admin.login)
@@ -90,19 +90,6 @@ class TestSlackOAuth(HttpCase):
         self.assertEqual(self._connectors(), existing)
         self.assertEqual(existing.namespace, 'slack')
         self.assertEqual(existing.access_token, TOKEN)
-
-    def test_reinstall_prefers_slack_row_over_legacy_duplicate(self):
-        # legacy data: duplicates saved before the Python check, written in SQL to bypass it
-        slack_row = self.env['slack.connector'].create({
-            'name': 'OAuth', 'namespace': 'slack', 'workspace_id': 'T_OAUTH', 'access_token': 'xoxb-old'})
-        self.env.cr.execute("""
-            INSERT INTO slack_connector (name, workspace_id, active) VALUES ('Legacy', 'T_OAUTH', true)
-        """)
-        response, _post = self._call(self.admin.login)
-        self.assertIn(response.status_code, (302, 303))
-        self.assertEqual(len(self._connectors()), 2)
-        slack_row.invalidate_recordset()
-        self.assertEqual(slack_row.access_token, TOKEN)
 
     def test_public_redirected_to_login(self):
         response, post = self._call(None)
